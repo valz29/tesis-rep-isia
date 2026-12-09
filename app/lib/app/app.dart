@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/app_theme.dart';
 import 'app_scope.dart';
@@ -15,6 +16,9 @@ class RetinazoApp extends StatelessWidget {
     session: dependencies.session,
     child: MaterialApp(
       title: 'Retinazo',
+      locale: const Locale('es', 'PE'),
+      supportedLocales: const [Locale('es', 'PE')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.light(),
       debugShowCheckedModeBanner: false,
       home: AuthGate(session: dependencies.session),

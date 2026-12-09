@@ -48,7 +48,12 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.byType(PatientSelectionScreen), findsNothing);
       // Back closes the drawer before it can leave the home screen.
-      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.tap(
+        find.byTooltip(
+          MaterialLocalizations.of(tester.element(find.byType(HomeScreen)))
+              .openAppDrawerTooltip,
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

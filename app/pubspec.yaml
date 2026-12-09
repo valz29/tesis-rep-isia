@@ -2,13 +2,15 @@ name: rd_app
 description: "Retinazo: evaluación de imágenes de fondo de ojo."
 publish_to: 'none'
 
-version: 1.3.6+10
+version: 1.3.7+11
 
 environment:
   sdk: ^3.13.2
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   image_picker: ^1.1.2
   cupertino_icons: ^1.0.8

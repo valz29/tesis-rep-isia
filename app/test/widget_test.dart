@@ -79,14 +79,19 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     await tapVisible(tester, find.byKey(const Key('menu-0')));
     expect(find.text('Todavía no hay pacientes'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.byKey(const Key('menu-3')));
     expect(find.text('Estadísticas'), findsOneWidget);
     expect(find.text('Evaluaciones guardadas'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(
+      find.byTooltip(
+        MaterialLocalizations.of(tester.element(find.byType(HomeScreen)))
+            .openAppDrawerTooltip,
+      ),
+    );
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('Cerrar sesión'));
     await tester.tap(find.widgetWithText(TextButton, 'Cerrar sesión'));

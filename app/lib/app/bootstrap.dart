@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_theme.dart';
@@ -64,6 +65,9 @@ class _AppBootstrapState extends State<AppBootstrap> {
       if (snapshot.hasData) return RetinazoApp(dependencies: snapshot.data!);
       return MaterialApp(
         title: 'Retinazo',
+        locale: const Locale('es', 'PE'),
+        supportedLocales: const [Locale('es', 'PE')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         home: Scaffold(
