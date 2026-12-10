@@ -153,7 +153,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 if (result != null ||
                     record.status == EvaluationStatus.notGradable)
                   const Text(
-                    'El resultado del análisis todavía no se guarda en el historial.',
+                    'Vista previa sin guardar. El historial muestra el resultado que registre el servidor.',
                     textAlign: TextAlign.center,
                   )
                 else ...[

@@ -114,7 +114,18 @@ void main() {
       authOptions: const AuthClientOptions(autoRefreshToken: false),
     );
     addTearDown(database.dispose);
+    var analyses = 0;
     final transport = MockClient((request) async {
+      if (request.method == 'POST') {
+        analyses++;
+        expect(uploads, 1, reason: 'Analysis only after the upload');
+        expect(
+          request.url.path,
+          '/v1/evaluations/$evaluationId/analysis',
+        );
+        // An unavailable model must not make the save fail.
+        return http.Response('', 503);
+      }
       uploads++;
       expect(request.method, 'PUT');
       return http.Response('', 204);
@@ -144,6 +155,7 @@ void main() {
     expect(saved.imagenes, hasLength(3));
     expect(queries, 1);
     expect(uploads, 1);
+    expect(analyses, 1);
   });
 
   test(

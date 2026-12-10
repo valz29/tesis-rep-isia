@@ -30,7 +30,8 @@ DISCLAIMER = "Resultado de apoyo al tamizaje. No es un diagnóstico."
 
 session = retinazo.onnx_session(MODEL_PATH, gpu=False)
 SIZE = session.get_inputs()[0].shape[2]
-MODEL_VERSION = f"efficientnet_b0-{SIZE}-{hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()[:12]}"
+MODEL_SHA256 = hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
+MODEL_VERSION = f"efficientnet_b0-{SIZE}-{MODEL_SHA256[:12]}"
 
 # Idempotencia en memoria: se pierde al reiniciar (falta la base de datos).
 operations: dict[str, tuple[str, dict]] = {}
@@ -103,6 +104,7 @@ def evaluate_eye(
             "urgente": summary.urgent,
         } if completed else None,
         "modelVersion": MODEL_VERSION,
+        "artifactSha256": MODEL_SHA256,
         "images": [{k: v for k, v in asdict(r).items() if k != "probs"} for r in results],
         "analyzedAt": datetime.now(timezone.utc).isoformat(),
         "disclaimer": DISCLAIMER,
