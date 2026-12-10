@@ -5,11 +5,15 @@ class AppConfig {
   final String publishableKey;
   final bool googleEnabled;
   final String imageApiUrl;
+
+  /// Local model API (model/api.py). Empty: evaluations are not analyzed.
+  final String analysisApiUrl;
   const AppConfig({
     required this.url,
     required this.publishableKey,
     this.googleEnabled = false,
     this.imageApiUrl = '',
+    this.analysisApiUrl = '',
   });
   static const redirectUrl = 'com.devloop.retinazo://auth-callback/';
   factory AppConfig.fromEnvironment() => const AppConfig(
@@ -17,8 +21,19 @@ class AppConfig {
     publishableKey: String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'),
     googleEnabled: bool.fromEnvironment('GOOGLE_AUTH_ENABLED'),
     imageApiUrl: String.fromEnvironment('IMAGE_API_URL'),
+    analysisApiUrl: String.fromEnvironment('ANALYSIS_API_URL'),
   );
+  // The model API has no authentication yet, so only this device is allowed.
+  static const _localHosts = {'127.0.0.1', 'localhost', '10.0.2.2'};
   bool get isValid {
+    if (analysisApiUrl.isNotEmpty) {
+      final api = Uri.tryParse(analysisApiUrl);
+      if (api == null ||
+          api.scheme != 'http' ||
+          !_localHosts.contains(api.host)) {
+        return false;
+      }
+    }
     if (imageApiUrl.isNotEmpty) {
       final api = Uri.tryParse(imageApiUrl);
       if (api == null ||

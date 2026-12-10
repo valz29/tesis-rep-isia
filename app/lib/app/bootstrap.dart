@@ -39,6 +39,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
       supabase.client,
       redirectUrl: AppConfig.redirectUrl,
       imageApiUrl: config.imageApiUrl,
+      analysisApiUrl: config.analysisApiUrl,
       googleEnabled: config.googleEnabled,
     );
     _dependencies = dependencies;

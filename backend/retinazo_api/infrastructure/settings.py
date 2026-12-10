@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     r2_bucket: str = "retinazo-retinas"
     max_image_bytes: int = 10 * 1024 * 1024
     signed_url_seconds: int = 60
+    # Empty: evaluations stay pending. The model API has no authentication,
+    # so plain HTTP is accepted only on this machine.
+    model_api_url: str = ""
 
     @model_validator(mode="after")
     def validate_configuration(self):
@@ -25,6 +28,11 @@ class Settings(BaseSettings):
         if uri.scheme != "https" or not uri.hostname or uri.username or uri.query or uri.fragment or uri.path not in ("", "/"):
             raise ValueError("SUPABASE_URL must be an HTTPS project origin")
         self.supabase_url = self.supabase_url.rstrip("/")
+        if self.model_api_url:
+            model = urlsplit(self.model_api_url)
+            local = model.scheme == "http" and model.hostname in ("127.0.0.1", "localhost")
+            if not (local or (model.scheme == "https" and model.hostname)):
+                raise ValueError("MODEL_API_URL must be HTTPS or local")
         if not self.supabase_publishable_key.startswith("sb_publishable_"):
             raise ValueError("SUPABASE_PUBLISHABLE_KEY must be public")
         secret = self.supabase_service_key.get_secret_value()

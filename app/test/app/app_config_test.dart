@@ -59,6 +59,17 @@ void main() {
       isFalse,
     );
   });
+  test('The unauthenticated model API is only accepted on this device', () {
+    AppConfig config(String api) => AppConfig(
+      url: 'https://example.supabase.co',
+      publishableKey: 'sb_publishable_test',
+      analysisApiUrl: api,
+    );
+    expect(config('http://127.0.0.1:8000').isValid, isTrue);
+    expect(config('http://10.0.2.2:8000').isValid, isTrue);
+    expect(config('http://example.com').isValid, isFalse);
+    expect(config('http://192.168.1.20:8000').isValid, isFalse);
+  });
   test('Image service configuration accepts only an HTTPS origin', () {
     const publicKey = 'sb_publishable_test';
     for (final invalid in [

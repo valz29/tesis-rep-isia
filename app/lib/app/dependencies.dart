@@ -12,11 +12,13 @@ import '../features/auth/domain/register_staff.dart';
 import '../features/auth/domain/sign_in.dart';
 import '../features/auth/domain/sign_out.dart';
 import '../features/auth/presentation/auth_controller.dart';
+import '../features/evaluations/data/api_evaluation_analyzer.dart';
 import '../features/evaluations/data/device_image_repository.dart';
 import '../features/evaluations/data/image_api_client.dart';
 import '../features/evaluations/data/supabase_evaluation_repository.dart';
 import '../features/evaluations/domain/create_evaluation.dart';
 import '../features/evaluations/domain/evaluation.dart';
+import '../features/evaluations/domain/evaluation_analyzer.dart';
 import '../features/evaluations/domain/evaluation_repository.dart';
 import '../features/evaluations/domain/image_acquisition_repository.dart';
 import '../features/evaluations/domain/save_evaluation.dart';
@@ -38,6 +40,7 @@ class AppDependencies {
     required EvaluationRepository evaluationRepository,
     required ImageAcquisitionRepository imageRepository,
     required AdminRepository adminRepository,
+    EvaluationAnalyzer? analyzer,
     DateTime Function()? now,
     String Function()? newId,
     EvaluationStatus initialStatus = EvaluationStatus.pendingAnalysis,
@@ -52,14 +55,19 @@ class AppDependencies {
          initialStatus,
          googleEnabled,
          adminRepository,
+         analyzer,
        );
 
   factory AppDependencies.remote(
     SupabaseClient client, {
     required String redirectUrl,
     String imageApiUrl = '',
+    String analysisApiUrl = '',
     bool googleEnabled = false,
   }) => AppDependencies(
+    analyzer: analysisApiUrl.isEmpty
+        ? null
+        : ApiEvaluationAnalyzer(analysisApiUrl),
     adminRepository: SupabaseAdminRepository(client),
     authRepository: SupabaseAuthRepository(client, redirectUrl: redirectUrl),
     patientRepository: SupabasePatientRepository(client),
@@ -96,6 +104,7 @@ class AppDependencies {
     EvaluationStatus initialStatus,
     bool googleEnabled,
     AdminRepository admin,
+    EvaluationAnalyzer? analyzer,
   ) => SessionController(
     AuthController(SignIn(auth), SignOut(auth), RegisterStaff(auth), auth),
     PatientsController(
@@ -108,6 +117,7 @@ class AppDependencies {
       evaluations,
       CreateEvaluation(patients, newId, now, initialStatus: initialStatus),
       SaveEvaluation(evaluations, patients),
+      analyzer,
     ),
     SelectEvaluationImage(images),
     googleEnabled: googleEnabled,

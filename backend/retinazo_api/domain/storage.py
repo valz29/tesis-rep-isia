@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Protocol
 
+from .analysis import Analysis
+
 
 class StorageFailure(Exception):
     def __init__(self, status: int, message: str):
@@ -39,6 +41,7 @@ class StoredEvaluation:
     status: str
     images: tuple[ExpectedImage, ...]
     patient_active: bool = True
+    eye: str = "right"
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,7 @@ class EvaluationGateway(Protocol):
     def evaluation(self, actor: Actor, evaluation_id: str) -> StoredEvaluation: ...
     def finish(self, actor: Actor, evaluation: StoredEvaluation,
                images: list[VerifiedImage], bucket: str) -> None: ...
+    def record_analysis(self, actor: Actor, evaluation_id: str, analysis: Analysis) -> None: ...
 
 
 class ObjectStore(Protocol):

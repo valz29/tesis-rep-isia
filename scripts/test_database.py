@@ -422,6 +422,41 @@ class SchemaTests(unittest.TestCase):
     def test_catalog_is_readonly_for_client(self):
         self.check_sql(as_user() + "UPDATE public.icdr_grades SET label = 'Changed' WHERE grade = 0;", "42501")
 
+    def analysis(self, actor=U1, grade=3, version='abc123', sha='a' * 64):
+        score = "NULL::smallint,NULL" if grade is None else f"{grade}::smallint,0.9"
+        reason = "'Synthetic: not gradable'" if grade is None else "NULL"
+        return (f"SELECT public.record_analysis('{actor}','{E1}','synthetic-model','{version}','{sha}',"
+                f"{score},{reason});")
+
+    def stored(self):
+        return three_images() + f"UPDATE public.evaluations SET status='pending_analysis' WHERE id='{E1}';"
+
+    def test_only_server_can_record_analysis(self):
+        self.check_sql(self.stored() + as_user() + self.analysis(), '42501')
+        self.check_sql(self.stored() + "SET LOCAL ROLE anon;" + self.analysis(), '42501')
+
+    def test_analysis_stores_result_and_model_once(self):
+        self.check_sql(self.stored() + "SET LOCAL ROLE service_role;" + self.analysis() + self.analysis(grade=0) + f"""
+            RESET ROLE;
+            SELECT public.test_assert((SELECT status='completed' FROM public.evaluations WHERE id='{E1}'));
+            SELECT public.test_assert((SELECT count(*)=1 AND min(icdr_grade)=3 FROM public.results));
+            SELECT public.test_assert((SELECT count(*)=1 FROM public.model_versions WHERE version='abc123'));
+        """)
+
+    def test_not_gradable_analysis_has_no_result(self):
+        self.check_sql(self.stored() + "SET LOCAL ROLE service_role;" + self.analysis(grade=None) + f"""
+            RESET ROLE;
+            SELECT public.test_assert((SELECT status='not_gradable' FROM public.evaluations WHERE id='{E1}'));
+            SELECT public.test_assert((SELECT count(*)=0 FROM public.results));
+        """)
+
+    def test_analysis_rejects_drafts_other_owners_and_bad_grades(self):
+        server = "SET LOCAL ROLE service_role;"
+        self.check_sql(server + self.analysis(), '23514')
+        for actor in [U2, U3, ADMIN]:
+            self.check_sql(self.stored() + server + self.analysis(actor=actor), '42501')
+        self.check_sql(self.stored() + server + self.analysis(grade=7), '23503')
+
 
 def main():
     with tempfile.TemporaryDirectory(prefix="retinazo-db-test-") as directory:

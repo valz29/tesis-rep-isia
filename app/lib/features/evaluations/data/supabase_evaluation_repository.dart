@@ -61,6 +61,10 @@ class SupabaseEvaluationRepository implements EvaluationRepository {
       if (generation != _generation) {
         throw const AppFailure('La sesión cambió durante el guardado');
       }
+      await imageApi!.analyze(evaluation.id);
+      if (generation != _generation) {
+        throw const AppFailure('La sesión cambió durante el guardado');
+      }
       _rememberStored(evaluation.id, evaluation.imagenes);
       return await _findById(evaluation.id);
     } catch (e) {

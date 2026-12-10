@@ -38,6 +38,18 @@ class _ResultScreenState extends State<ResultScreen> {
     });
   }
 
+  bool _retrying = false;
+
+  Future<void> _reintentar(BuildContext context) async {
+    setState(() => _retrying = true);
+    final updated = await sesion.evaluations.retryAnalysis(evaluacion);
+    if (mounted) setState(() => _retrying = false);
+    if (!context.mounted) return;
+    if (updated != null) {
+      AppRoutes.prepared(context, updated);
+    }
+  }
+
   Future<void> _guardar(BuildContext context) async {
     final ok = await sesion.evaluations.save(evaluacion);
     if (!context.mounted) return;
@@ -119,6 +131,45 @@ class _ResultScreenState extends State<ResultScreen> {
               ),
               const SizedBox(height: 8),
               Text(record.statusLabel, textAlign: TextAlign.center),
+              if (record.isUrgent)
+                Card(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Text(
+                      'Derivación urgente',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              const Text(screeningDisclaimer, textAlign: TextAlign.center),
+              if (sesion.evaluations.canAnalyze && !saved) ...[
+                if (result != null ||
+                    record.status == EvaluationStatus.notGradable)
+                  const Text(
+                    'Vista previa sin guardar. El historial muestra el resultado que registre el servidor.',
+                    textAlign: TextAlign.center,
+                  )
+                else ...[
+                  if (sesion.evaluations.analysisError != null)
+                    Text(
+                      sesion.evaluations.analysisError!,
+                      textAlign: TextAlign.center,
+                    ),
+                  TextButton(
+                    onPressed: sesion.evaluations.busy
+                        ? null
+                        : () => _reintentar(context),
+                    child: const Text('Reintentar análisis'),
+                  ),
+                ],
+              ],
               const SizedBox(height: 24),
               if (sesion.isAdmin && saved)
                 OutlinedButton.icon(
@@ -210,7 +261,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     ? 'Se conserva la información de la evaluación. Las fotografías aún no están almacenadas en la nube.'
                     : result == null
                     ? 'Sin resultado disponible.'
-                    : 'Versión del modelo: ${result.modelVersion}',
+                    : '${record.gradeName}\nVersión del modelo: ${result.modelVersion}',
               ),
               const SizedBox(height: 20),
               const Text(
@@ -218,7 +269,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
               const SizedBox(height: 6),
-              const Text('Sin recomendación disponible.'),
+              Text(record.recommendation),
               if (record.observaciones != null) ...[
                 const SizedBox(height: 20),
                 const Text(
@@ -243,7 +294,7 @@ class _ResultScreenState extends State<ResultScreen> {
                           ? null
                           : () => _guardar(context),
                       child: Text(
-                        sesion.evaluations.busy
+                        sesion.evaluations.busy && !_retrying
                             ? 'Guardando…'
                             : saved
                             ? 'Guardado'
@@ -264,7 +315,7 @@ class _ResultScreenState extends State<ResultScreen> {
                   ],
                 ],
               ),
-              if (sesion.evaluations.busy) ...[
+              if (sesion.evaluations.busy && !_retrying) ...[
                 const SizedBox(height: 16),
                 const LinearProgressIndicator(),
                 const SizedBox(height: 8),

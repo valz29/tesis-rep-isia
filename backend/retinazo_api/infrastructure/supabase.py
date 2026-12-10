@@ -1,5 +1,6 @@
 import httpx
 
+from ..domain.analysis import Analysis
 from ..domain.storage import (
     Actor, ExpectedImage, StoredEvaluation, VerifiedImage, StorageFailure,
 )
@@ -49,7 +50,7 @@ class SupabaseGateway:
 
     def evaluation(self, actor: Actor, evaluation_id: str) -> StoredEvaluation:
         # Forward the user JWT so RLS handles current patient ownership and admin access.
-        rows = self._request(f"/rest/v1/evaluations?id=eq.{evaluation_id}&select=id,status,evaluation_images(*),patients(is_active)", actor.token)
+        rows = self._request(f"/rest/v1/evaluations?id=eq.{evaluation_id}&select=id,status,eye,evaluation_images(*),patients(is_active)", actor.token)
         if not rows:
             raise StorageFailure(404, "La evaluación no está disponible")
         row = rows[0]
@@ -58,7 +59,19 @@ class SupabaseGateway:
                           m["upload_status"] == "uploaded", m.get("storage_provider"),
                           m.get("storage_bucket"), m.get("object_key"))
             for m in row["evaluation_images"]),
-            patient_active=(row.get("patients") or {}).get("is_active") is True)
+            patient_active=(row.get("patients") or {}).get("is_active") is True,
+            eye=row["eye"])
+
+    def record_analysis(self, actor: Actor, evaluation_id: str, analysis: Analysis) -> None:
+        self._request("/rest/v1/rpc/record_analysis", privileged=True, body={
+            "actor_id_input": actor.id, "evaluation_id_input": evaluation_id,
+            "model_name_input": analysis.model_name,
+            "model_version_input": analysis.model_version,
+            "artifact_sha256_input": analysis.artifact_sha256,
+            "grade_input": analysis.grade, "confidence_input": analysis.confidence,
+            "not_gradable_reason_input": None if analysis.grade is not None else
+                f"Imágenes no graduables según {analysis.model_name} {analysis.model_version}",
+        })
 
     def finish(self, actor: Actor, evaluation: StoredEvaluation,
                images: list[VerifiedImage], bucket: str) -> None:

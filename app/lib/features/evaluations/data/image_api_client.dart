@@ -62,6 +62,24 @@ class ImageApiClient {
     }
   }
 
+  /// Asks the server to analyze the stored images. Best effort: when it fails
+  /// or is not configured, the saved evaluation simply stays pending.
+  Future<void> analyze(String id) async {
+    final client = transport ?? http.Client();
+    try {
+      await client
+          .post(
+            _path(id).replace(path: '/v1/evaluations/$id/analysis'),
+            headers: _headers(),
+          )
+          .timeout(const Duration(seconds: 90));
+    } catch (_) {
+      // The record read afterwards shows the real status.
+    } finally {
+      if (transport == null) client.close();
+    }
+  }
+
   Never _fail(int status) => throw AppFailure(switch (status) {
     401 ||
     403 => 'Tu cuenta no tiene acceso a estas imágenes. Comprueba tu sesión',

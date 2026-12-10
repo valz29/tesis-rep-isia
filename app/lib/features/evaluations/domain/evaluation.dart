@@ -29,6 +29,21 @@ class Evaluation {
     result: result,
     imageMetadata: imageMetadata,
   );
+  /// Applies the analysis answer; a null result means not gradable.
+  Evaluation analyzed(DetectionResult? result) => Evaluation(
+    id: id,
+    patientId: patientId,
+    ojo: ojo,
+    imagenes: imagenes,
+    fecha: fecha,
+    professionalId: professionalId,
+    observaciones: observaciones,
+    status: result == null
+        ? EvaluationStatus.notGradable
+        : EvaluationStatus.completed,
+    result: result,
+    imageMetadata: imageMetadata,
+  );
   final DateTime fecha;
   final String professionalId;
   final EvaluationStatus status;
