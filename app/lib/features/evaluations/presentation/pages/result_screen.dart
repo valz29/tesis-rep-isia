@@ -23,6 +23,13 @@ class ResultScreen extends StatelessWidget {
     AppRoutes.newEvaluation(context);
   }
 
+  Future<void> _reintentar(BuildContext context) async {
+    final updated = await sesion.evaluations.retryAnalysis(evaluacion);
+    if (updated != null && context.mounted) {
+      AppRoutes.prepared(context, updated);
+    }
+  }
+
   Future<void> _guardar(BuildContext context) async {
     final controller = sesion.evaluations;
     final ok = await controller.save(evaluacion);
@@ -47,15 +54,48 @@ class ResultScreen extends StatelessWidget {
         appBar: AppBar(title: const Text('Resultado')),
         body: PageBody(
           children: [
-            const Text(
-              'Grado —',
+            Text(
+              evaluacion.gradeLabel,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            const Text('Pendiente de análisis', textAlign: TextAlign.center),
-            const SizedBox(height: 20),
-
+            if (evaluacion.status != EvaluationStatus.completed)
+              Text(evaluacion.statusLabel, textAlign: TextAlign.center),
+            if (evaluacion.isUrgent)
+              Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    'Derivación urgente',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+            const Text(screeningDisclaimer, textAlign: TextAlign.center),
+            if (evaluacion.status == EvaluationStatus.pendingAnalysis &&
+                sesion.evaluations.canAnalyze &&
+                !guardada) ...[
+              const SizedBox(height: 12),
+              if (sesion.evaluations.analysisError != null)
+                Text(
+                  sesion.evaluations.analysisError!,
+                  textAlign: TextAlign.center,
+                ),
+              TextButton(
+                onPressed: sesion.evaluations.busy
+                    ? null
+                    : () => _reintentar(context),
+                child: const Text('Reintentar análisis'),
+              ),
+            ],
             const SizedBox(height: 20),
             PatientSummary(
               paciente: sesion.patients.byId(evaluacion.patientId)!,
@@ -83,20 +123,20 @@ class ResultScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Card(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(
+                      padding: const EdgeInsets.symmetric(
                         vertical: 28,
                         horizontal: 10,
                       ),
                       child: Column(
                         children: [
-                          Text('Confianza', textAlign: TextAlign.center),
-                          SizedBox(height: 10),
+                          const Text('Confianza', textAlign: TextAlign.center),
+                          const SizedBox(height: 10),
                           Text(
-                            '—',
-                            style: TextStyle(
+                            evaluacion.confidenceLabel,
+                            style: const TextStyle(
                               fontSize: 32,
                               fontWeight: FontWeight.bold,
                             ),
@@ -156,14 +196,14 @@ class ResultScreen extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 6),
-            const Text('Sin resultado disponible.'),
+            Text(evaluacion.description),
             const SizedBox(height: 20),
             const Text(
               'Recomendación',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 6),
-            const Text('Sin recomendación disponible.'),
+            Text(evaluacion.recommendation),
             if (evaluacion.observaciones != null) ...[
               const SizedBox(height: 20),
               const Text(

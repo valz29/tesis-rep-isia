@@ -48,4 +48,19 @@ class Evaluation {
       );
     }
   }
+
+  /// Applies the analysis answer; a null result means not gradable.
+  Evaluation analyzed(DetectionResult? result) => Evaluation(
+    id: id,
+    patientId: patientId,
+    ojo: ojo,
+    observaciones: observaciones,
+    imagenes: imagenes,
+    fecha: fecha,
+    professionalId: professionalId,
+    status: result == null
+        ? EvaluationStatus.notGradable
+        : EvaluationStatus.completed,
+    result: result,
+  );
 }

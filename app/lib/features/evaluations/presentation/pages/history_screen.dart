@@ -55,7 +55,7 @@ class HistoryScreen extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    '${e.fechaLabel}\n${e.ojo.label} · 3 imágenes\nPendiente de análisis',
+                    '${e.fechaLabel}\n${e.ojo.label} · 3 imágenes\n${e.statusLabel}',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => AppRoutes.result(context, e),
