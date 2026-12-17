@@ -14,8 +14,8 @@ import numpy as np
 from PIL import Image, ImageOps
 
 INPUT_SIZE = 224  # tamano de entrada de RETFound (ViT-L/16)
-# Medias/desviaciones de normalizacion. PENDIENTE: confirmar contra el repo de RETFound
-# que se use (por defecto ImageNet) antes de entrenar con ese modelo.
+# Medias/desviaciones de normalizacion. Confirmado: el repo de RETFound (util/datasets.py)
+# usa IMAGENET_DEFAULT_MEAN/STD, que son estos valores.
 NORM_MEAN = (0.485, 0.456, 0.406)
 NORM_STD = (0.229, 0.224, 0.225)
 
